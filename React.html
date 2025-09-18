@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>포트폴리오 Demo</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    margin:0;
+    padding:0;
+    text-align:center;
+    background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    overflow-x:hidden;
+  }
+
+  header {
+    animation: fadeInDown 1s ease forwards;
+  }
+
+  header h1 {
+    font-size:3em;
+    margin-bottom:10px;
+    color:#333;
+    text-shadow: 2px 2px 10px rgba(0,0,0,0.1);
+    animation: scaleUp 1s ease forwards;
+  }
+
+  header p {
+    font-size:1.2em;
+    color:#555;
+    max-width:600px;
+    margin:0 auto 30px auto;
+    line-height:1.5;
+    animation: fadeIn 1.5s ease forwards;
+  }
+
+  #openModal {
+    padding:18px 40px;
+    font-size:1.2em;
+    border:none;
+    border-radius:12px;
+    background: linear-gradient(90deg, #ff7e5f, #feb47b);
+    color:#fff;
+    cursor:pointer;
+    transition:0.3s;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    animation: fadeIn 2s ease forwards;
+  }
+
+  #openModal:hover {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+  }
+
+  /* 모달 */
+  .modal {
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index:1000;
+  }
+
+  .modal-content {
+    background:#fff; padding:30px; border-radius:20px;
+    max-width:520px; width:90%;
+    position:relative;
+    box-shadow:0 12px 35px rgba(0,0,0,0.25);
+    animation: fadeIn 0.5s ease forwards;
+  }
+
+  .close { position:absolute; top:12px; right:12px; cursor:pointer; font-size:22px; }
+
+  /* Animations */
+  @keyframes fadeIn { from {opacity:0} to {opacity:1} }
+  @keyframes fadeInDown { from {opacity:0; transform:translateY(-20px);} to {opacity:1; transform:translateY(0);} }
+  @keyframes scaleUp { from {transform:scale(0.9)} to {transform:scale(1);} }
+
+</style>
+</head>
+<body>
+  <header>
+    <h1>Explore the Project</h1>
+    <p>React로 만든 카드 매칭 게임을 모달에서 바로 체험해보세요.<br>
+       상태 관리, 이벤트 처리, 카드 매칭 로직까지 모두 구현했습니다.</p>
+    <button id="openModal">Play the Game</button>
+  </header>
+
+  <div id="modal" class="modal" style="display:none;">
+    <div class="modal-content">
+      <button class="close" id="closeModal">✕</button>
+      <div id="root"></div>
+    </div>
+  </div>
+
+  <!-- React 코드 -->
+  <script type="text/babel">
+    const { useState } = React;
+
+    const initialCards = [
+      { id: 1, value: "🍎", matched: false },
+      { id: 2, value: "🍌", matched: false },
+      { id: 3, value: "🍎", matched: false },
+      { id: 4, value: "🍌", matched: false },
+      { id: 5, value: "🍇", matched: false },
+      { id: 6, value: "🍇", matched: false },
+    ];
+
+    function CardMatchGame() {
+      const [cards, setCards] = useState(shuffle([...initialCards]));
+      const [flipped, setFlipped] = useState([]);
+      const [matches, setMatches] = useState(0);
+
+      function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+
+      const handleClick = (index) => {
+        if (flipped.includes(index) || cards[index].matched) return;
+        const newFlipped = [...flipped, index];
+        setFlipped(newFlipped);
+
+        if (newFlipped.length === 2) {
+          const [first, second] = newFlipped;
+          if (cards[first].value === cards[second].value) {
+            const newCards = [...cards];
+            newCards[first].matched = true;
+            newCards[second].matched = true;
+            setCards(newCards);
+            setMatches(matches + 1);
+          }
+          setTimeout(() => setFlipped([]), 800);
+        }
+      };
+
+      const restart = () => {
+        setCards(shuffle([...initialCards].map(c => ({ ...c, matched: false }))));
+        setFlipped([]);
+        setMatches(0);
+      };
+
+      return (
+        <div style={{display:'flex', flexDirection:'column', alignItems:'center', gap:'12px'}}>
+          <h2>카드 매칭 게임</h2>
+          <div style={{display:'grid', gridTemplateColumns:'repeat(3,80px)', gap:'12px', justifyContent:'center', margin:'20px 0'}}>
+            {cards.map((card, index) => (
+              <div
+                key={card.id + index}
+                style={{
+                  width:'80px', height:'80px', display:'flex', alignItems:'center', justifyContent:'center',
+                  fontSize:'2em', background: flipped.includes(index) || card.matched ? '#fff':'#eee',
+                  borderRadius:'10px', cursor:'pointer',
+                  boxShadow: flipped.includes(index) || card.matched ? '0 4px 12px rgba(0,0,0,0.2)':'none',
+                  transition:'0.3s'
+                }}
+                onClick={() => handleClick(index)}
+              >
+                {flipped.includes(index) || card.matched ? card.value : "❓"}
+              </div>
+            ))}
+          </div>
+          {matches === initialCards.length / 2 && (
+            <div>
+              <p>🎉 모든 카드 매칭 완료!</p>
+              <button style={{padding:'8px 16px', borderRadius:'8px', border:'none', background:'#4CAF50', color:'#fff', cursor:'pointer'}} onClick={restart}>다시 시작</button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<CardMatchGame />);
+
+    // 모달 열기/닫기
+    const modal = document.getElementById("modal");
+    document.getElementById("openModal").onclick = () => { modal.style.display = "flex"; };
+    document.getElementById("closeModal").onclick = () => { modal.style.display = "none"; };
+  </script>
+</body>
+</html>
